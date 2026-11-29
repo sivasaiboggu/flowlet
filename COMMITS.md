@@ -163,3 +163,25 @@ Files:
 - Not changed: Next.js 15 (v16 is a major with App Router changes),
   TypeScript 5 (v7 is a native preview), the assignment behaviour,
   the API, the frontend, or the README.
+
+## Upgrade round (29 Nov 2026, after submission)
+
+- README corrected: the suite is 43 tests, not 42 (the 28 Nov round
+  added one without updating the README). The count and the pass claim
+  now say what they depend on: the 21 API tests and the PostgreSQL
+  liveness test need a PostgreSQL on localhost:5432, so `bun test`
+  passes in full only with `docker compose up -d` running. Without
+  one, the API file cannot start and those 22 tests do not run; the
+  other 21 still pass. Verified here: 21 pass, both typechecks pass,
+  frontend production build passes. No PostgreSQL is available on
+  this machine (no Docker, no postgres binaries), so the full-suite
+  run could not be repeated here.
+- Test setup prunes its own stale data: `backend/test/setup.ts` now
+  removes `mongo-test-*` and `mongo-mem-*` directories in `.dev`
+  older than a day at startup. Each run had left about 300 MB behind
+  and the folder had grown to about 15 GB; it now holds at most a
+  day's worth. Directories younger than a day are never touched, so
+  a run happening at the same time keeps its data.
+- Not changed: the assignment behaviour, the API, the frontend, the
+  five brief-required questions in the README, or the walkthrough
+  video and script.

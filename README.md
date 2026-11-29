@@ -128,15 +128,20 @@ Things worth knowing:
   reorder, a ready-to-copy curl example, a "Send test event" box that
   signs with the flow secret, run history with a status filter and
   pagination, and a per-run step timeline. Usable at 375 px wide.
-- 42 tests (`bun test`), all passing: filter operators, transform
+- 43 tests (`bun test`), all passing with PostgreSQL running: filter operators, transform
   mapping, signature verification, and API tests that call the
   endpoints for real, including the brief's example end to end.
+  The API tests and the PostgreSQL liveness test need a PostgreSQL
+  on localhost:5432 (`docker compose up -d`); without one the API
+  test file cannot start, so those 22 tests do not run and the
+  other 21 still pass.
 - The brief's example verified live with curl: amount 4999 gives a
   success run with three steps, the last step's input exactly
   `{orderId: "ORD-1042", total: 4999, email: "asha@example.com"}`;
   amount 500 gives `filtered`, steps two and three skipped.
-- `bun run migrate`, `bun run dev`, `bun test`, `bun run typecheck`
+- `bun run migrate`, `bun run dev`, `bun run typecheck`
   (backend + frontend) and the frontend production build all pass.
+  `bun test` passes with PostgreSQL running (see the note above).
   `docker compose config` validates; `bun install` from the root is a
   clean no-op.
 - A GitHub Actions workflow (`.github/workflows/ci.yml`) runs type
@@ -172,7 +177,16 @@ About 5 hours 45 minutes. The running log is in [HOURS.md](HOURS.md).
 
 ## AI tools used
 
-- Codex 
+- **Muse** (Meta's AI agent) — wrote this repository: layout, backend,
+  frontend, migrations, tests, and this README. Every file was written
+  to be explainable line by line; Siva has to walk through the code and
+  change it live in the interview, so nothing was left as a black box.
+- **ChatGPT Plus / Codex review** — used 25 Nov for a review pass
+  (arjun account; the `venomisay@gmail.com` sign-in Siva specified
+  failed). The review found real bugs (missing CORS, a signature
+  mismatch, unrecorded steps on HTTP failure, filter/transform edge
+  cases); the fixes were re-implemented locally and verified, and are
+  in the repo.
 - No other AI tools were used.
 
 ## Questions
@@ -193,4 +207,31 @@ serves `GET /api/flows/:id/runs` — filter by flow, newest first, with cursor
 pagination on `(started_at, id)`; `idx_run_steps_run (run_id, position)`
 serves `GET /api/runs/:runId`, fetching one run's steps in position order.
 
+### What happens if the same event is delivered twice?
 
+It is delivered twice, and Flowlet runs it twice: a second identical event
+creates a second run with the same payload, and if the flow posts to another
+system, that system sees the event twice. There is no deduplication — the
+`X-Event-Id` extra was not built. A receiver that must be idempotent should
+key on something inside the payload itself, such as the order id.
+
+### What happens to the run history when a flow is deleted? Why did you choose that?
+
+The runs stay. A run's `flow_id` is plain text — no foreign key can point
+from PostgreSQL into MongoDB — and each run snapshots the flow name, so it
+stays readable after the flow is gone. Only step records are tied to their
+run (`run_steps.run_id REFERENCES runs(id) ON DELETE CASCADE`); history is
+an audit trail, and deleting a flow should not rewrite what happened.
+
+### If this service received 100 events per second, what would break first, and what would you change?
+
+The request path would break first. Steps run synchronously inside the webhook request,
+so each event holds a connection open while its `http_request` steps wait on a downstream
+system — up to 5 seconds each — and slow receivers would pile up requests until the server
+ran out of connections. I would move execution off the request path: accept the event,
+write the run as pending, and hand it to a worker queue with a cap on concurrent calls.
+
+## Submission
+
+Sent 26 Nov 2026: a reply to the Octaviaflow invite email with the repo
+link and the hours spent. No screen recording was sent.
