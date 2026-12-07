@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Flowlet - walkthrough video script</title>
+<style>
+@page { size: A4; margin: 18mm 16mm; }
+* { box-sizing: border-box; }
+body { font-family: "Liberation Sans", Arial, sans-serif; font-size: 13.5pt; line-height: 1.45; color: #1a1a1a; margin: 0; }
+h1 { font-size: 22pt; line-height: 1.2; margin: 0 0 8pt; }
+h2 { font-size: 16pt; margin: 18pt 0 6pt; page-break-after: avoid; }
+p { margin: 0 0 8pt; }
+strong { font-weight: 700; }
+img { max-width: 100%; display: block; margin: 8pt 0; border: 1px solid #ccc; }
+blockquote { margin: 8pt 0; padding: 10pt 12pt; background: #f2f6f2; border-left: 4px solid #1d6b34; font-size: 14pt; line-height: 1.5; page-break-inside: avoid; }
+blockquote p { margin: 0; }
+pre { background: #f4f4f4; border: 1px solid #ddd; padding: 10pt; font-size: 10.5pt; line-height: 1.4; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+code { font-family: "Liberation Mono", monospace; font-size: 0.92em; }
+table { border-collapse: collapse; margin: 8pt 0; width: 100%; font-size: 12pt; }
+th, td { border: 1px solid #bbb; padding: 5pt 8pt; text-align: left; }
+th { background: #eee; }
+hr { border: none; border-top: 1px solid #999; margin: 16pt 0; }
+ol, ul { margin: 0 0 8pt; padding-left: 20pt; }
+li { margin-bottom: 3pt; }
+</style></head><body><h1>Flowlet - walkthrough video script</h1>
+<p><strong>For:</strong> Siva, recording the video himself, this evening (28 Nov 2026).<br><strong>How to use it:</strong> read the <strong>SAY</strong> lines out loud, do the <strong>DO</strong> step while you say them.<br>Your screen will look like the pictures, but your flow id, run ids, secret<br>and times will be different from mine - that is fine, nothing here depends<br>on my values. 491 words of talking - about 3½ minutes of speaking, about<br>4 minutes with the clicks and pauses.</p>
+<h2>Before you press record</h2>
+<ol>
+<li>In a terminal, from the repo root:<pre><code class="language-bash">cp .env.example .env   # only if .env does not exist yet
+docker compose up -d   # MongoDB and PostgreSQL
+bun install
+bun run migrate
+bun run dev            # backend on http://localhost:4000, web on http://localhost:3000
+</code></pre>
+Check it is up: <code>curl localhost:4000/health</code> answers<br><code>{&quot;status&quot;:&quot;ok&quot;,&quot;service&quot;:&quot;flowlet&quot;,&quot;version&quot;:&quot;0.1.0&quot;}</code>, and<br><code>curl localhost:4000/health/db</code> answers<br><code>{&quot;status&quot;:&quot;ok&quot;,&quot;postgres&quot;:&quot;ok&quot;,&quot;mongo&quot;:&quot;ok&quot;}</code>.</li>
+<li>Open a second terminal for the curl commands below.</li>
+<li>Open the browser at <code>http://localhost:3000/flows</code> - it starts empty.</li>
+<li>Open your editor at <code>backend/src/routes/hooks.ts</code>,<br><code>backend/src/engine.ts</code>, <code>backend/src/db/flows.ts</code>,<br><code>backend/src/db/runs.ts</code>.</li>
+<li>Keep this script open on your phone or a second screen.</li>
+</ol>
+<hr>
+<h2>Beat 1 - Intro (about 20 seconds)</h2>
+<p><strong>On screen:</strong> the empty flows list.</p>
+<p><img src="file:///home/hatch/workspace/projects/flowlet/preview/flows-desktop.png" alt="Flows list - empty to start"></p>
+<p><strong>DO:</strong> show the empty <code>/flows</code> page.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>Hi, I&#39;m Sivasai Boggu. This is Flowlet, a small webhook automation<br>service I built for the Octaviaflow take-home. You make a flow, another<br>system sends an event to its webhook URL, Flowlet checks it&#39;s genuine,<br>runs the steps in order, and records the run. Let me show you.</p>
+</blockquote>
+<hr>
+<h2>Beat 2 - Create the flow (about 30 seconds)</h2>
+<p><strong>On screen:</strong> the new-flow form, then the flow page.</p>
+<p><img src="file:///home/hatch/workspace/projects/flowlet/preview/flows-new.png" alt="New flow form"></p>
+<p><strong>DO:</strong> click <strong>New flow</strong>. Type the name <code>High value orders</code>.<br>Add three steps: (1) filter, field <code>order.amount</code>, operator<br><code>greater than (gt)</code>, value <code>1000</code>; (2) transform, mapping<br><code>orderId</code> to <code>order.id</code>, <code>total</code> to <code>order.amount</code>, <code>email</code> to<br><code>order.customer.email</code>; (3) http_request, POST to<br><code>http://localhost:4000/api/mock/receiver</code>. Click <strong>Create flow</strong>.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>This is the demo flow: high value orders. Step one keeps orders over a<br>thousand. Step two reshapes the order into three fields - order id,<br>total, email. Step three posts them to another system.</p>
+</blockquote>
+<p><strong>On screen:</strong> the flow page, with the webhook URL and the secret.</p>
+<p><img src="file:///home/hatch/workspace/projects/flowlet/preview/flow-detail.png" alt="Flow page - webhook URL, hidden secret, summary, run history"></p>
+<p><strong>DO:</strong> point at the webhook URL, then at the secret. Do <strong>not</strong> click<br>Show - the secret stays hidden on screen, and that is the point.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>The flow got its webhook URL, and the server generated this secret.<br>I never type it - the page hides it until I ask.</p>
+</blockquote>
+<hr>
+<h2>Beat 3 - Send the event (about 25 seconds)</h2>
+<p><strong>On screen:</strong> the terminal.</p>
+<p><strong>DO:</strong> in the second terminal, run the curl example from the flow page<br>(Copy curl example, paste, run). The order amount is 4999.</p>
+<pre><code class="language-bash">BODY=&#39;{&quot;event&quot;:&quot;order.created&quot;,&quot;order&quot;:{&quot;id&quot;:&quot;ORD-1042&quot;,&quot;amount&quot;:4999,&quot;currency&quot;:&quot;INR&quot;,&quot;customer&quot;:{&quot;name&quot;:&quot;Asha Rao&quot;,&quot;email&quot;:&quot;asha@example.com&quot;}}}&#39;
+SIG=$(printf &#39;%s&#39; &quot;$BODY&quot; | openssl dgst -sha256 -hmac &quot;$SECRET&quot; | awk &#39;{print $NF}&#39;)
+curl -i -X POST &quot;http://localhost:4000/api/hooks/$FLOW_ID&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -H &quot;X-Flowlet-Signature: sha256=$SIG&quot; \
+  -d &quot;$BODY&quot;
+</code></pre>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>The signature is HMAC-SHA256 of the raw body, keyed by the secret.<br>That is how Flowlet knows the event is genuine. The answer is 200,<br>with a run id and a status of success.</p>
+</blockquote>
+<p><strong>DO:</strong> back in the browser, refresh the flow page. The run is in the<br>history now and the summary reads 1 total, 1 success. Click the run.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>And there it is - one run, success. Same event, amount 500 - filtered.<br>Watch what that means on the timeline.</p>
+</blockquote>
+<p><strong>DO:</strong> send the same event once more with the amount changed to 500.<br>Refresh the flow page: a second run appears, filtered.</p>
+<hr>
+<h2>Beat 4 - The run timeline (about 30 seconds)</h2>
+<p><strong>On screen:</strong> the run page for the success run.</p>
+<p><img src="file:///home/hatch/workspace/projects/flowlet/preview/run-timeline.png" alt="Run timeline - the 4999 order, step by step"></p>
+<p><strong>DO:</strong> scroll slowly through the three steps.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>Step one: 4999 is more than 1000, so matched is true. Step two: the<br>order becomes three fields - order id, total, email. Step three: those<br>fields go to the mock receiver, 200 back. Fifty milliseconds, start to<br>finish.</p>
+</blockquote>
+<p><strong>DO:</strong> go back to the flow page and open the filtered run.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>The 500 order fails the filter - the run stops as filtered, the rest<br>are skipped, nothing is posted.</p>
+</blockquote>
+<hr>
+<h2>Beat 5 - The code (about 45 seconds)</h2>
+<p><strong>On screen:</strong> your editor. No screenshot here - you are showing the<br>files live.</p>
+<p><strong>DO:</strong> open <code>backend/src/routes/hooks.ts</code>.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>A webhook lands here. Checks in order: flow exists, or 404. Signature,<br>or 401 - no run recorded. Valid JSON, or 400. Flow enabled, or 409. Then<br>the steps run.</p>
+</blockquote>
+<p><strong>DO:</strong> open <code>backend/src/engine.ts</code>, first <code>verifySignature</code>, then<br><code>runSteps</code>.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>The signature is HMAC-SHA256 over the raw bytes, compared timing-safe.<br>Steps run in order, in the request - no queue. A failed filter stops the<br>run as filtered. Only transform changes the data. The http request times<br>out after five seconds.</p>
+</blockquote>
+<p><strong>DO:</strong> open <code>backend/src/db/flows.ts</code>, <code>backend/src/db/runs.ts</code>, and<br><code>backend/migrations/0001_init.sql</code>.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>Flows live in MongoDB - a flow is a document with a variable shape.<br>Runs live in PostgreSQL - one run, many step rows, stats from one SQL<br>query. The flow list never returns the steps or the secret.</p>
+</blockquote>
+<hr>
+<h2>Beat 6 - The five questions (about 45 seconds)</h2>
+<p><strong>On screen:</strong> stay in the editor, on <code>backend/migrations/0001_init.sql</code><br>for the first two, then back to the flow page.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>Five questions from the brief. One: flows fit MongoDB, runs fit<br>PostgreSQL - I wouldn&#39;t choose differently. Two: MongoDB indexes<br>createdAt descending, for the newest-first list; PostgreSQL indexes flow<br>id plus started time, for the run list, and run id plus position, for one<br>run&#39;s steps. Three: the same event twice runs twice - no dedup, that<br>extra wasn&#39;t built. Four: deleting a flow keeps the runs - they&#39;re the<br>audit trail, and each run snapshots the flow name. Five: at a hundred<br>events a second, the request path breaks first - steps run in the<br>request, so I&#39;d move execution to a worker queue.</p>
+</blockquote>
+<hr>
+<h2>Beat 7 - Tests (about 15 seconds)</h2>
+<p><strong>On screen:</strong> the terminal.</p>
+<p><strong>DO:</strong> run <code>bun test</code> and let the output scroll.</p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>Forty-three tests, all passing - filter operators, transform mapping,<br>signature checks, and API tests that call the real endpoints, including<br>this exact order, end to end.</p>
+</blockquote>
+<hr>
+<h2>Beat 8 - Outro (about 15 seconds)</h2>
+<p><strong>On screen:</strong> the flows list.</p>
+<p><img src="file:///home/hatch/workspace/projects/flowlet/preview/flows-mobile.png" alt="Flows list on a phone"></p>
+<p><strong>SAY:</strong></p>
+<blockquote>
+<p>That&#39;s Flowlet. The code is at github.com/sivasaiboggu/flowlet - about<br>five and three-quarter hours of work, and the README has the full<br>write-up, including what I didn&#39;t build. Thanks for watching.</p>
+</blockquote>
+<p><strong>DO:</strong> stop recording. Send the video to <a href="mailto:hr@octaviaflow.com">hr@octaviaflow.com</a> in the same<br>email thread as your 28 November message.</p>
+<hr>
+<h2>Timing</h2>
+<table>
+<thead>
+<tr>
+<th>Beat</th>
+<th>What</th>
+<th>Approx.</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Intro</td>
+<td>20 s</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Create the flow</td>
+<td>30 s</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Send the event</td>
+<td>25 s</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Run timeline</td>
+<td>30 s</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Code walkthrough</td>
+<td>45 s</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Five questions</td>
+<td>45 s</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Tests</td>
+<td>15 s</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Outro</td>
+<td>15 s</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>Total speaking</strong></td>
+<td><strong>about 3½ minutes (~4 min with clicks/pauses)</strong></td>
+</tr>
+</tbody></table>
+<h2>What is not in the video (say it only if asked)</h2>
+<ul>
+<li>No duplicate-event handling: the same event twice makes two runs.</li>
+<li>No retries on a failed http_request step.</li>
+<li>No live run list: new runs appear after a refresh (sending a test<br>event from the flow page refreshes the summary and history at once).</li>
+<li>No deployed public URL: the app runs locally for this recording<br>(backend 4000, web 3000). The deployed version is an optional extra<br>in the brief, not part of this video.</li>
+</ul>
+</body></html>
